@@ -16,28 +16,23 @@ class TelemetryRecordRepository extends ServiceEntityRepository
         parent::__construct($registry, TelemetryRecord::class);
     }
 
-    //    /**
-    //     * @return TelemetryRecord[] Returns an array of TelemetryRecord objects
-    //     */
-    //    public function findByExampleField($value): array
-    //    {
-    //        return $this->createQueryBuilder('t')
-    //            ->andWhere('t.exampleField = :val')
-    //            ->setParameter('val', $value)
-    //            ->orderBy('t.id', 'ASC')
-    //            ->setMaxResults(10)
-    //            ->getQuery()
-    //            ->getResult()
-    //        ;
-    //    }
-
-    //    public function findOneBySomeField($value): ?TelemetryRecord
-    //    {
-    //        return $this->createQueryBuilder('t')
-    //            ->andWhere('t.exampleField = :val')
-    //            ->setParameter('val', $value)
-    //            ->getQuery()
-    //            ->getOneOrNullResult()
-    //        ;
-    //    }
+    public function getMetricsForVehicleInRange(int $vehicleId, \DateTimeImmutable $from, \DateTimeImmutable $to): array
+    {
+        return $this->createQueryBuilder('t')
+            ->select(
+                'MIN(t.totalOdometer) as firstOdometer',
+                'MAX(t.totalOdometer) as lastOdometer',
+                'MIN(t.engineTotalFuelUsed) as firstFuel',
+                'MAX(t.engineTotalFuelUsed) as lastFuel',
+                'COUNT(t.id) as recordCount'
+            )
+            ->where('t.vehicle = :vehicleId')
+            ->andWhere('t.recordedAt >= :from')
+            ->andWhere('t.recordedAt <= :to')
+            ->setParameter('vehicleId', $vehicleId)
+            ->setParameter('from', $from)
+            ->setParameter('to', $to)
+            ->getQuery()
+            ->getSingleResult();
+    }
 }
