@@ -2,11 +2,21 @@
 
 namespace App\Tests\Controller;
 
-use Doctrine\ORM\EntityManagerInterface;
+use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 
 class IngestControllerTest extends WebTestCase
 {
+    private KernelBrowser $client;
+
+    protected function setUp(): void
+    {
+        $this->client = static::createClient();
+        $em = $this->client->getContainer()->get('doctrine')->getManager();
+        $em->createQuery('DELETE FROM App\Entity\TelemetryRecord')->execute();
+        $em->createQuery('DELETE FROM App\Entity\Vehicle')->execute();
+    }
+
     private function getValidPayload(): array
     {
         return [
@@ -33,9 +43,7 @@ class IngestControllerTest extends WebTestCase
 
     public function testIngestValidPayload(): void
     {
-        $client = static::createClient();
-
-        $client->request(
+        $this->client->request(
             'POST',
             '/api/ingest',
             [],
@@ -46,7 +54,7 @@ class IngestControllerTest extends WebTestCase
 
         $this->assertResponseStatusCodeSame(202);
 
-        $response = json_decode($client->getResponse()->getContent(), true);
+        $response = json_decode($this->client->getResponse()->getContent(), true);
         $this->assertSame(1, $response['accepted']);
         $this->assertSame(0, $response['rejected']);
         $this->assertEmpty($response['errors']);
@@ -54,9 +62,7 @@ class IngestControllerTest extends WebTestCase
 
     public function testIngestInvalidJson(): void
     {
-        $client = static::createClient();
-
-        $client->request(
+        $this->client->request(
             'POST',
             '/api/ingest',
             [],
@@ -70,9 +76,7 @@ class IngestControllerTest extends WebTestCase
 
     public function testIngestEmptyRecords(): void
     {
-        $client = static::createClient();
-
-        $client->request(
+        $this->client->request(
             'POST',
             '/api/ingest',
             [],
@@ -86,9 +90,7 @@ class IngestControllerTest extends WebTestCase
 
     public function testIngestMissingRegistrationNumber(): void
     {
-        $client = static::createClient();
-
-        $client->request(
+        $this->client->request(
             'POST',
             '/api/ingest',
             [],
@@ -109,7 +111,7 @@ class IngestControllerTest extends WebTestCase
 
         $this->assertResponseStatusCodeSame(422);
 
-        $response = json_decode($client->getResponse()->getContent(), true);
+        $response = json_decode($this->client->getResponse()->getContent(), true);
         $this->assertSame(0, $response['accepted']);
         $this->assertSame(1, $response['rejected']);
     }
