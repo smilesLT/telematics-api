@@ -7,6 +7,7 @@ use App\Repository\VehicleRepository;
 use App\Service\VehicleResolver;
 use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\Persistence\ManagerRegistry;
+use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
 use PHPUnit\Framework\TestCase;
 
 class VehicleResolverTest extends TestCase
@@ -17,7 +18,7 @@ class VehicleResolverTest extends TestCase
 
     protected function setUp(): void
     {
-        $registry = $this->createMock(ManagerRegistry::class);
+        $registry = $this->createStub(ManagerRegistry::class);
         $this->repository = $this->getMockBuilder(VehicleRepository::class)
             ->setConstructorArgs([$registry])
             ->onlyMethods(['findOneBy'])
@@ -26,6 +27,7 @@ class VehicleResolverTest extends TestCase
         $this->resolver = new VehicleResolver($this->repository, $this->em);
     }
 
+    #[AllowMockObjectsWithoutExpectations]
     public function testResolvesRegistrationNumberFromRecords(): void
     {
         $this->repository->method('findOneBy')->willReturn(null);
@@ -39,6 +41,7 @@ class VehicleResolverTest extends TestCase
         $this->assertSame('ABC123', $vehicle->getRegistrationNumber());
     }
 
+    #[AllowMockObjectsWithoutExpectations]
     public function testReturnsNullWhenNoRegistrationNumber(): void
     {
         $vehicle = $this->resolver->resolveFromRecords([
@@ -48,6 +51,7 @@ class VehicleResolverTest extends TestCase
         $this->assertNull($vehicle);
     }
 
+    #[AllowMockObjectsWithoutExpectations]
     public function testReturnsExistingVehicle(): void
     {
         $existing = new Vehicle();
@@ -63,6 +67,7 @@ class VehicleResolverTest extends TestCase
         $this->assertSame($existing, $vehicle);
     }
 
+    #[AllowMockObjectsWithoutExpectations]
     public function testResolvesFromFirstRecordWithBothParts(): void
     {
         $this->repository->method('findOneBy')->willReturn(null);
