@@ -20,3 +20,8 @@ Thumbs.db
 ###> docker ###
 /docker-compose.override.yml
 ###< docker ###
+
+###> phpunit/phpunit ###
+/phpunit.xml
+/.phpunit.cache/
+###< phpunit/phpunit ###
