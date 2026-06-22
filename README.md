@@ -64,10 +64,10 @@ docker compose exec php php bin/console doctrine:migrations:migrate --env=test -
 docker compose exec php php bin/phpunit
 
 # Unit tests only
-docker compose exec php php bin/phpunit --testsuite unit
+docker compose exec php php bin/phpunit tests/Service
 
 # Functional tests only
-docker compose exec php php bin/phpunit --testsuite functional
+docker compose exec php php bin/phpunit tests/Controller
 ```
 
 ---
@@ -170,6 +170,8 @@ Both are fully equivalent.
 
 Unknown keys are ignored.
 
+The `timestamp` field is a Unix epoch float sent by the device. It is stored as `TIMESTAMP(0)` (second-level precision) in the database. Sub-second precision is intentionally discarded — FMC650 devices do not send more than one record per second per vehicle, so second-level precision is sufficient for deduplication.
+
 #### Responses
 
 `202 Accepted`
@@ -181,11 +183,11 @@ Unknown keys are ignored.
 }
 ```
 
-`400 Bad Request` — malformed payload or missing required top-level fields.
+`400 Bad Request` — malformed payload or missing required fields.
 ```json
 {
   "error": "Validation failed",
-  "violations": ["deviceId: This value should not be blank."]
+  "violations": ["records: This collection should contain 1 element or more."]
 }
 ```
 
@@ -195,7 +197,7 @@ Unknown keys are ignored.
   "accepted": 0,
   "rejected": 1,
   "errors": [
-    { "index": 0, "reason": "gnss.timestamp is required" }
+    { "index": 0, "reason": "Missing required fields: timestamp, latitude and longitude are required" }
   ]
 }
 ```
@@ -211,24 +213,24 @@ Returns distance travelled and fuel consumed for a vehicle over a time range.
 | Parameter | Required | Format | Description |
 |-----------|----------|--------|-------------|
 | `vehicle` | Yes | string | Full registration number (part1 + part2), e.g. `ABC123` |
-| `from` | Yes | ISO 8601 | Range start (inclusive), e.g. `2025-06-18T00:00:00Z` |
-| `to` | Yes | ISO 8601 | Range end (inclusive), e.g. `2025-06-18T23:59:59Z` |
+| `from` | Yes | ISO 8601 | Range start (inclusive), e.g. `2026-06-18T00:00:00+00:00` |
+| `to` | Yes | ISO 8601 | Range end (inclusive), e.g. `2026-06-18T23:59:59+00:00` |
 
 #### Example
 
 ```
-GET /api/report?vehicle=ABC123&from=2025-06-18T00:00:00Z&to=2025-06-18T23:59:59Z
+GET /api/report?vehicle=ABC123&from=2026-06-18T00:00:00+00:00&to=2026-06-18T23:59:59+00:00
 ```
 
 `200 OK`
 ```json
 {
   "vehicle": "ABC123",
-  "from": "2025-06-18T00:00:00+00:00",
-  "to": "2025-06-18T23:59:59+00:00",
-  "distanceKm": 42.70,
-  "fuelConsumedLitres": 4.35,
-  "recordCount": 312
+  "from": "2026-06-18T00:00:00+00:00",
+  "to": "2026-06-18T23:59:59+00:00",
+  "distanceKm": 1.2,
+  "fuelConsumedLitres": 1.5,
+  "recordCount": 2
 }
 ```
 

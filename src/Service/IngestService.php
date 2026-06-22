@@ -4,7 +4,6 @@ namespace App\Service;
 
 use App\DTO\IngestRequest;
 use App\DTO\RecordData;
-use App\Entity\TelemetryRecord;
 use Doctrine\ORM\EntityManagerInterface;
 
 class IngestService
@@ -32,9 +31,13 @@ class IngestService
             ];
         }
 
+        $this->em->flush();
+
         $accepted = 0;
         $rejected = 0;
         $errors = [];
+
+        $conn = $this->em->getConnection();
 
         foreach ($normalizedRecords as $index => $normalized) {
             $timestamp = $normalized['timestamp'] ?? null;
@@ -50,24 +53,31 @@ class IngestService
                 continue;
             }
 
-            $record = new TelemetryRecord();
-            $record->setVehicle($vehicle);
-            $record->setRecordedAt($this->parseTimestamp((float) $timestamp));
-            $record->setLatitude((float) $latitude);
-            $record->setLongitude((float) $longitude);
-            $record->setAltitude(isset($normalized['altitude']) ? (int) $normalized['altitude'] : null);
-            $record->setSpeed(isset($normalized['speed']) ? (int) $normalized['speed'] : null);
-            $record->setIgnition(isset($normalized['ignition']) ? (bool) $normalized['ignition'] : null);
-            $record->setMovement(isset($normalized['movement']) ? (bool) $normalized['movement'] : null);
-            $record->setGsmSignal(isset($normalized['gsmSignal']) ? (int) $normalized['gsmSignal'] : null);
-            $record->setTotalOdometer(isset($normalized['totalOdometer']) ? (int) $normalized['totalOdometer'] : null);
-            $record->setEngineTotalFuelUsed(isset($normalized['engineTotalFuelUsed']) ? (int) $normalized['engineTotalFuelUsed'] : null);
+            $recordedAt = $this->parseTimestamp((float) $timestamp);
 
-            $this->em->persist($record);
+            $conn->executeStatement(
+                'INSERT INTO telemetry_record
+                    (vehicle_id, recorded_at, latitude, longitude, altitude, speed, ignition, movement, gsm_signal, total_odometer, engine_total_fuel_used)
+                 VALUES
+                    (:vehicleId, :recordedAt, :latitude, :longitude, :altitude, :speed, :ignition, :movement, :gsmSignal, :totalOdometer, :engineTotalFuelUsed)
+                 ON CONFLICT (vehicle_id, recorded_at) DO NOTHING',
+                [
+                    'vehicleId'           => $vehicle->getId(),
+                    'recordedAt'          => $recordedAt->format('Y-m-d H:i:s.u'),
+                    'latitude'            => (float) $latitude,
+                    'longitude'           => (float) $longitude,
+                    'altitude'            => isset($normalized['altitude']) ? (int) $normalized['altitude'] : null,
+                    'speed'               => isset($normalized['speed']) ? (int) $normalized['speed'] : null,
+                    'ignition'            => isset($normalized['ignition']) ? ((bool) $normalized['ignition'] ? 1 : 0) : null,
+                    'movement'            => isset($normalized['movement']) ? ((bool) $normalized['movement'] ? 1 : 0) : null,
+                    'gsmSignal'           => isset($normalized['gsmSignal']) ? (int) $normalized['gsmSignal'] : null,
+                    'totalOdometer'       => isset($normalized['totalOdometer']) ? (int) $normalized['totalOdometer'] : null,
+                    'engineTotalFuelUsed' => isset($normalized['engineTotalFuelUsed']) ? (int) $normalized['engineTotalFuelUsed'] : null,
+                ]
+            );
+
             $accepted++;
         }
-
-        $this->em->flush();
 
         return [
             'accepted' => $accepted,
