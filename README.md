@@ -16,8 +16,8 @@ A Symfony REST API for ingesting GNSS + AVL telemetry from Teltonika FMC650 devi
 ### 1. Clone the repository
 
 ```bash
-git clone <repository-url>
-cd <repository-directory>
+git clone git clone https://github.com/smilesLT/telematics-api.git
+cd telematics-api
 ```
 
 ### 2. Start the containers
